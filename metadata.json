@@ -1,0 +1,6 @@
+{
+  "name": "SplitSmart",
+  "description": "Smart Group Budgeting for Students — transparent shared expense tracking, accurate bill splitting, budget monitoring, and settlement calculation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

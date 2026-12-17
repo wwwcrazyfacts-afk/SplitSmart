@@ -1,0 +1,343 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated student profile, preferences, and budget settings.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "university": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["INR", "USD", "EUR", "GBP", "JPY", "AUD", "CAD", "SGD", "AED", "THB", "CHF", "MYR"]
+        },
+        "monthlyPersonalBudget": {
+          "type": "number"
+        },
+        "categoryLimits": {
+          "type": "object"
+        },
+        "notifications": {
+          "type": "object"
+        },
+        "demoSeeded": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "currency",
+        "monthlyPersonalBudget",
+        "demoSeeded",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Group": {
+      "title": "Group",
+      "description": "A student expense sharing group with bounded members, base currency, and budget targets.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 280
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "memberUids": {
+          "type": "array"
+        },
+        "members": {
+          "type": "array"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["INR", "USD", "EUR", "GBP", "JPY", "AUD", "CAD", "SGD", "AED", "THB", "CHF", "MYR"]
+        },
+        "budgetLimit": {
+          "type": "number"
+        },
+        "categoryLimits": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "ownerId",
+        "memberUids",
+        "members",
+        "budgetLimit",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "A shared expense belonging to a group with exact member split breakdown and optional FX conversion details.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "groupId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "amount": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["INR", "USD", "EUR", "GBP", "JPY", "AUD", "CAD", "SGD", "AED", "THB", "CHF", "MYR"]
+        },
+        "originalAmount": {
+          "type": "number"
+        },
+        "exchangeRate": {
+          "type": "number"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Food",
+            "Transportation",
+            "Accommodation",
+            "Shopping",
+            "Entertainment",
+            "Education",
+            "Other"
+          ]
+        },
+        "date": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 32
+        },
+        "paidById": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "paidByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "splitType": {
+          "type": "string",
+          "enum": ["equal", "custom", "percentage"]
+        },
+        "splits": {
+          "type": "array"
+        },
+        "receiptName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "receiptSize": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "groupId",
+        "description",
+        "amount",
+        "category",
+        "date",
+        "paidById",
+        "paidByName",
+        "splitType",
+        "splits",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Settlement": {
+      "title": "Settlement",
+      "description": "Immutable confirmation record of an offline debt settlement between two group members.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "groupId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fromMemberId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "fromMemberName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "toMemberId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "toMemberName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "amount": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["INR", "USD", "EUR", "GBP", "JPY", "AUD", "CAD", "SGD", "AED", "THB", "CHF", "MYR"]
+        },
+        "settledAt": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 32
+        },
+        "confirmedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completed"]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "groupId",
+        "fromMemberId",
+        "fromMemberName",
+        "toMemberId",
+        "toMemberName",
+        "amount",
+        "settledAt",
+        "confirmedBy",
+        "status",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile, currency, notification preferences, and personal monthly budget limits."
+    },
+    "/groups/{groupId}": {
+      "schema": { "$ref": "#/entities/Group" },
+      "description": "Shared student group documents scoped to memberUids."
+    },
+    "/groups/{groupId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Expenses scoped under parent group with Master Gate membership check."
+    },
+    "/groups/{groupId}/settlements/{settlementId}": {
+      "schema": { "$ref": "#/entities/Settlement" },
+      "description": "Confirmed settlement records scoped under parent group."
+    }
+  }
+}

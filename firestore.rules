@@ -1,0 +1,262 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global Hardened Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSupportedCurrency(code) {
+      return code is string && code in [
+        'INR', 'USD', 'EUR', 'GBP', 'JPY', 'AUD', 'CAD', 'SGD', 'AED', 'THB', 'CHF', 'MYR'
+      ];
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'email', 'currency',
+        'monthlyPersonalBudget', 'demoSeeded', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'displayName', 'email', 'photoURL', 'university',
+        'currency', 'monthlyPersonalBudget', 'categoryLimits',
+        'notifications', 'demoSeeded', 'createdAt', 'updatedAt'
+      ])
+      && data.uid is string && data.uid == userId && isValidId(data.uid)
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+      && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+      && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+      && (!('university' in data) || (data.university is string && data.university.size() <= 120))
+      && isSupportedCurrency(data.currency)
+      && data.monthlyPersonalBudget is number && data.monthlyPersonalBudget >= 0 && data.monthlyPersonalBudget <= 100000000
+      && (!('categoryLimits' in data) || data.categoryLimits is map)
+      && (!('notifications' in data) || data.notifications is map)
+      && data.demoSeeded is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidGroup(data, groupId) {
+      return data.keys().hasAll([
+        'id', 'name', 'description', 'ownerId',
+        'memberUids', 'members', 'budgetLimit', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'name', 'description', 'ownerId',
+        'memberUids', 'members', 'currency', 'budgetLimit', 'categoryLimits',
+        'createdAt', 'updatedAt'
+      ])
+      && data.id is string && data.id == groupId && isValidId(data.id)
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+      && data.description is string && data.description.size() <= 280
+      && data.ownerId is string && isValidId(data.ownerId)
+      && data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 25
+      && data.memberUids[0] is string && data.ownerId in data.memberUids
+      && data.members is list && data.members.size() >= 1 && data.members.size() <= 25
+      && data.members[0] is map && data.members[0].id is string && data.members[0].name is string
+      && (!('currency' in data) || isSupportedCurrency(data.currency))
+      && data.budgetLimit is number && data.budgetLimit >= 0 && data.budgetLimit <= 100000000
+      && (!('categoryLimits' in data) || data.categoryLimits is map)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidExpense(data, groupId, expenseId) {
+      return data.keys().hasAll([
+        'id', 'groupId', 'description', 'amount', 'category', 'date',
+        'paidById', 'paidByName', 'splitType', 'splits',
+        'createdBy', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'groupId', 'description', 'amount', 'currency', 'originalAmount', 'exchangeRate',
+        'category', 'date', 'paidById', 'paidByName', 'splitType', 'splits',
+        'receiptName', 'receiptSize', 'notes',
+        'createdBy', 'createdAt', 'updatedAt'
+      ])
+      && data.id is string && data.id == expenseId && isValidId(data.id)
+      && data.groupId is string && data.groupId == groupId && isValidId(data.groupId)
+      && data.description is string && data.description.size() >= 1 && data.description.size() <= 160
+      && data.amount is number && data.amount > 0 && data.amount <= 10000000
+      && (!('currency' in data) || isSupportedCurrency(data.currency))
+      && (!('originalAmount' in data) || (data.originalAmount is number && data.originalAmount > 0 && data.originalAmount <= 10000000))
+      && (!('exchangeRate' in data) || (data.exchangeRate is number && data.exchangeRate > 0 && data.exchangeRate <= 100000))
+      && data.category is string && data.category in [
+        'Food', 'Transportation', 'Accommodation', 'Shopping', 'Entertainment', 'Education', 'Other'
+      ]
+      && data.date is string && data.date.size() >= 8 && data.date.size() <= 32
+      && data.paidById is string && data.paidById.size() >= 1 && data.paidById.size() <= 128
+      && data.paidByName is string && data.paidByName.size() >= 1 && data.paidByName.size() <= 80
+      && data.splitType is string && data.splitType in ['equal', 'custom', 'percentage']
+      && data.splits is list && data.splits.size() >= 1 && data.splits.size() <= 25
+      && data.splits[0] is map && data.splits[0].memberId is string && data.splits[0].amount is number
+      && (!('receiptName' in data) || (data.receiptName is string && data.receiptName.size() <= 160))
+      && (!('receiptSize' in data) || (data.receiptSize is number && data.receiptSize >= 0 && data.receiptSize <= 10485760))
+      && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
+      && data.createdBy is string && isValidId(data.createdBy)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidSettlement(data, groupId, settlementId) {
+      return data.keys().hasAll([
+        'id', 'groupId', 'fromMemberId', 'fromMemberName',
+        'toMemberId', 'toMemberName', 'amount', 'settledAt',
+        'confirmedBy', 'status', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'groupId', 'fromMemberId', 'fromMemberName',
+        'toMemberId', 'toMemberName', 'amount', 'currency', 'settledAt',
+        'confirmedBy', 'status', 'note', 'createdAt'
+      ])
+      && data.id is string && data.id == settlementId && isValidId(data.id)
+      && data.groupId is string && data.groupId == groupId && isValidId(data.groupId)
+      && data.fromMemberId is string && data.fromMemberId.size() >= 1 && data.fromMemberId.size() <= 128
+      && data.fromMemberName is string && data.fromMemberName.size() >= 1 && data.fromMemberName.size() <= 80
+      && data.toMemberId is string && data.toMemberId.size() >= 1 && data.toMemberId.size() <= 128
+      && data.toMemberName is string && data.toMemberName.size() >= 1 && data.toMemberName.size() <= 80
+      && data.fromMemberId != data.toMemberId
+      && data.amount is number && data.amount > 0 && data.amount <= 10000000
+      && (!('currency' in data) || isSupportedCurrency(data.currency))
+      && data.settledAt is string && data.settledAt.size() >= 8 && data.settledAt.size() <= 32
+      && data.confirmedBy is string && isValidId(data.confirmedBy)
+      && data.status is string && data.status == 'completed'
+      && (!('note' in data) || (data.note is string && data.note.size() <= 200))
+      && data.createdAt is timestamp;
+    }
+
+    // 4. Master Gate Helper for Group Subcollections
+    function isParentGroupMember(groupId) {
+      return exists(/databases/$(database)/documents/groups/$(groupId))
+        && request.auth.uid in get(/databases/$(database)/documents/groups/$(groupId)).data.memberUids;
+    }
+
+    function isParentGroupOwner(groupId) {
+      return exists(/databases/$(database)/documents/groups/$(groupId))
+        && get(/databases/$(database)/documents/groups/$(groupId)).data.ownerId == request.auth.uid;
+    }
+
+    // 5. Users Collection (Strict PII Isolation)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isVerified() && isOwner(userId) && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isOwner(userId) && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'university', 'currency', 'monthlyPersonalBudget',
+            'categoryLimits', 'notifications', 'photoURL', 'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['demoSeeded', 'updatedAt'])
+        );
+      allow delete: if false;
+    }
+
+    // 6. Groups Collection
+    match /groups/{groupId} {
+      allow get: if isSignedIn() && isValidId(groupId)
+        && request.auth.uid in existing().memberUids;
+      allow list: if isSignedIn()
+        && request.auth.uid in resource.data.memberUids;
+      allow create: if isVerified() && isValidId(groupId)
+        && isValidGroup(incoming(), groupId)
+        && incoming().ownerId == request.auth.uid
+        && request.auth.uid in incoming().memberUids
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(groupId)
+        && isValidGroup(incoming(), groupId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'description', 'currency', 'budgetLimit', 'categoryLimits',
+          'members', 'memberUids', 'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(groupId)
+        && existing().ownerId == request.auth.uid;
+
+      // 7. Expenses Subcollection (Master Gate)
+      match /expenses/{expenseId} {
+        allow get: if isSignedIn() && isValidId(groupId) && isValidId(expenseId)
+          && isParentGroupMember(groupId);
+        allow list: if isSignedIn() && isParentGroupMember(groupId);
+        allow create: if isVerified() && isValidId(groupId) && isValidId(expenseId)
+          && isValidExpense(incoming(), groupId, expenseId)
+          && incoming().createdBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isParentGroupMember(groupId);
+        allow update: if isVerified() && isValidId(groupId) && isValidId(expenseId)
+          && isValidExpense(incoming(), groupId, expenseId)
+          && isParentGroupMember(groupId)
+          && (existing().createdBy == request.auth.uid || isParentGroupOwner(groupId))
+          && incoming().id == existing().id
+          && incoming().groupId == existing().groupId
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'description', 'amount', 'currency', 'originalAmount', 'exchangeRate',
+            'category', 'date', 'paidById', 'paidByName', 'splitType', 'splits',
+            'receiptName', 'receiptSize', 'notes', 'updatedAt'
+          ]);
+        allow delete: if isVerified() && isValidId(groupId) && isValidId(expenseId)
+          && isParentGroupMember(groupId)
+          && (existing().createdBy == request.auth.uid || isParentGroupOwner(groupId));
+      }
+
+      // 8. Settlements Subcollection (Master Gate + Terminal State Lock)
+      match /settlements/{settlementId} {
+        allow get: if isSignedIn() && isValidId(groupId) && isValidId(settlementId)
+          && isParentGroupMember(groupId);
+        allow list: if isSignedIn() && isParentGroupMember(groupId);
+        allow create: if isVerified() && isValidId(groupId) && isValidId(settlementId)
+          && isValidSettlement(incoming(), groupId, settlementId)
+          && incoming().confirmedBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && isParentGroupMember(groupId);
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(groupId) && isValidId(settlementId)
+          && isParentGroupOwner(groupId);
+      }
+    }
+  }
+}

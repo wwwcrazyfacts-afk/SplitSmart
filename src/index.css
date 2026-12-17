@@ -1,0 +1,121 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-emerald-primary: #137C58;
+  --color-emerald-hover: #0F6648;
+  --color-forest-deep: #18352D;
+  --color-canvas: #F7F9F7;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #F0F4F1;
+  --color-border-subtle: #E5EBE7;
+  --color-ink-main: #202B26;
+  --color-ink-secondary: #68756E;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #F7F9F7;
+    color: #202B26;
+    scroll-behavior: smooth;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-sans);
+    letter-spacing: -0.025em;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #137C58;
+    outline-offset: 2px;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@keyframes ssFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.ss-hero-kicker {
+  animation: ssFadeUp 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ss-hero-title {
+  animation: ssFadeUp 560ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
+}
+
+.ss-hero-copy {
+  animation: ssFadeUp 520ms cubic-bezier(0.16, 1, 0.3, 1) 140ms both;
+}
+
+.ss-hero-actions {
+  animation: ssFadeUp 500ms cubic-bezier(0.16, 1, 0.3, 1) 210ms both;
+}
+
+.ss-hero-meta {
+  animation: ssFadeUp 480ms cubic-bezier(0.16, 1, 0.3, 1) 270ms both;
+}
+
+.ss-hero-preview {
+  animation: ssFadeUp 620ms cubic-bezier(0.16, 1, 0.3, 1) 200ms both;
+}
+
+.ss-nav-link {
+  position: relative;
+}
+
+.ss-nav-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 1.5px;
+  background-color: #137C58;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ss-nav-link:hover::after,
+.ss-nav-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .ss-hero-kicker,
+  .ss-hero-title,
+  .ss-hero-copy,
+  .ss-hero-actions,
+  .ss-hero-meta,
+  .ss-hero-preview {
+    animation: none;
+  }
+
+  .ss-nav-link::after {
+    transition: none;
+  }
+}
